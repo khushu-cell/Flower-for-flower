@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>100 Ways to Say I Love You</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; }
+  body {
+    background: radial-gradient(ellipse at 50% 45%, #3b173b 0%, #190d2b 48%, #080817 100%);
+    color: #fff; font-family: Georgia, "Times New Roman", serif;
+  }
+  canvas { display: block; width: 100vw; height: 100vh; }
+  .caption {
+    position: fixed; top: 5.5%; left: 0; width: 100%; text-align: center;
+    color: #ffd9ec; letter-spacing: .12em; font: 500 clamp(12px, 2vw, 18px) Arial, sans-serif;
+    text-shadow: 0 0 14px #ff70b7; pointer-events: none;
+  }
+  .hint {
+    position: fixed; bottom: 4%; left: 0; width: 100%; text-align: center;
+    color: #e9c8df; opacity: .75; font: 12px Arial, sans-serif; letter-spacing: .08em;
+    pointer-events: none;
+  }
+  button {
+    position: fixed; right: 18px; bottom: 18px; border: 1px solid #ffc3e0;
+    color: #fff; background: #7c285b99; border-radius: 999px; padding: 10px 15px;
+    font: 13px Arial, sans-serif; cursor: pointer; backdrop-filter: blur(8px);
+  }
+  button:hover { background: #a83c79; }
+</style>
+</head>
+<body>
+<div class="caption">A DAISY MADE OF A HUNDRED WAYS TO SAY “I LOVE YOU”</div>
+<canvas id="scene"></canvas>
+<div class="hint">A little love, in every language ♡</div>
+<button id="replay">Replay animation</button>
+<script>
+const phrases = [
+"I love you","Je t’aime","Te amo","Ich liebe dich","Ti amo","愛してる","사랑해",
+"Я тебя люблю","أنا أحبك","मैं तुमसे प्यार करता हूँ","मैं तुमसे प्यार करती हूँ",
+"Eu te amo","Ik hou van jou","Jag älskar dig","Jeg elsker deg","Jeg elsker dig",
+"Rakastan sinua","Kocham cię","Miluji tě","Ľúbim ťa","Szeretlek","愛してるよ",
+"我爱你","我愛你","我喜欢你","我钟意你","愛してるわ","أحبك","أحبّك",
+"Te quiero","Te adoro","T'estimo","Ti voglio bene","Amo-te","Eu gosto de você",
+"Ma armastan sind","Es tevi mīlu","Aš tave myliu","Volim te","Ljubim te",
+"Те сакам","Обичам те","Σε αγαπώ","Σ' αγαπώ","Seni seviyorum","Szeretlek nagyon",
+"אני אוהב אותך","אני אוהבת אותך","دوستت دارم","من عاشقتم","میں تم سے محبت کرتا ہوں",
+"میں تم سے محبت کرتی ہوں","আমি তোমায় ভালোবাসি","আমি তোমাকে ভালোবাসি",
+"நான் உன்னை காதலிக்கிறேன்","నేను నిన్ను ప్రేమిస్తున్నాను","ನಾನು ನಿನ್ನನ್ನು ಪ್ರೀತಿಸುತ್ತೇನೆ",
+"ഞാൻ നിന്നെ സ്നേഹിക്കുന്നു","म तिमीलाई माया गर्छु","म तुज्यावर प्रेम करतो",
+"म तुज्यावर प्रेम करते","હું તને પ્રેમ કરું છું","હું તને ચાહું છું",
+"હું તને પ્રેમ કરું છું","હું તને બહુ પ્રેમ કરું છું","ฉันรักคุณ","ผมรักคุณ",
+"ฉันรักเธอ","Aku cinta kamu","Saya sayang kamu","Aku tresna karo kowe",
+"Aroha ahau ki a koe","Kocham cię","Mahal kita","Gihigugma tika",
+"Palangga ta ka","Anh yêu em","Em yêu anh","Tôi yêu bạn","Saya cinta padamu",
+"Ngiyakuthanda","Ndinokuda","Ke a go rata","Mo nifẹ rẹ","A hụrụ m gị n'anya",
+"Ek is lief vir jou","Ek het jou lief","Mi amas vin","Te iubesc","Kocham cię",
+"Ik hou van je","Minä rakastan sinua","Ég elska þig","Eg elski teg",
+"Tá grá agam duit","Tha gaol agam ort","Rwy'n dy garu di","Me az kar",
+"Ya tebya lyublyu","Mən səni sevirəm","Seni sevaman","Мен сені жақсы көремін",
+"Би чамд хайртай","Ngiyakuthanda","Ndagukunda","Nalingi yo","Ndinokuda",
+"Mi ta stimabo","Volim te puno","Te iubesc mult","Ti amo tanto","Love you",
+"Love you forever","You are my heart","Mon amour","Mi amor","Meu amor",
+"Habibti","Habibi","Ya roohi","Meri jaan","Dil se tumse pyaar hai"
+];
+
+const canvas = document.getElementById("scene");
+const ctx = canvas.getContext("2d");
+let W, H, particles = [], startTime = 0, raf;
+
+function resize() {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  W = window.innerWidth; H = window.innerHeight;
+  canvas.width = W * dpr; canvas.height = H * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  build();
+}
+function targetPoints() {
+  const cx = W * 0.5, cy = H * 0.51;
+  const scale = Math.min(W * 0.34, H * 0.34, 230);
+  const pts = [];
+  // Classic daisy: many long, narrow petals radiating from a round center.
+  const petalCount = 18;
+  for (let petal = 0; petal < petalCount; petal++) {
+    const base = -Math.PI / 2 + petal * Math.PI * 2 / petalCount;
+    const radialSteps = 8;
+    const acrossSteps = 5;
+    for (let r = 0; r < radialSteps; r++) {
+      const along = r / (radialSteps - 1);
+      const radius = scale * (0.12 + along * 0.70);
+      const halfWidth = scale * (0.035 + Math.sin(along * Math.PI) * 0.075);
+      for (let w = 0; w < acrossSteps; w++) {
+        const across = (w / (acrossSteps - 1) - 0.5) * 2;
+        const side = across * halfWidth;
+        const x = cx + Math.cos(base) * radius + Math.cos(base + Math.PI / 2) * side;
+        const y = cy + Math.sin(base) * radius + Math.sin(base + Math.PI / 2) * side;
+        pts.push({ x, y });
+      }
+    }
+  }
+  // Round, sunny daisy centre.
+  for (let ring = 1; ring <= 3; ring++) {
+    const radius = scale * ring * 0.055;
+    const count = ring * 12;
+    for (let i = 0; i < count; i++) {
+      const a = i * Math.PI * 2 / count;
+      pts.push({ x: cx + Math.cos(a) * radius, y: cy + Math.sin(a) * radius });
+    }
+  }
+  return pts;
+}
+function build() {
+  const pts = targetPoints();
+  particles = phrases.map((phrase, i) => {
+    const p = pts[i % pts.length];
+    return {
+      phrase, tx: p.x, ty: p.y,
+      sx: Math.random() * W, sy: H + 30 + Math.random() * H * 0.7,
+      delay: i * 42, size: 10 + Math.random() * 3,
+      hue: 325 + Math.random() * 32, drift: (Math.random() - .5) * 34,
+      twinkle: Math.random() * Math.PI * 2
+    };
+  });
+  startTime = performance.now();
+}
+function draw(now) {
+  ctx.clearRect(0, 0, W, H);
+  const elapsed = now - startTime;
+  // Soft floating background lights
+  for (let i = 0; i < 34; i++) {
+    const x = (i * 137.5 + now * (0.006 + (i % 3) * .002)) % W;
+    const y = (i * 83 + Math.sin(now * .0005 + i) * 30) % H;
+    ctx.beginPath(); ctx.arc(x, y, 1 + (i % 3) * .45, 0, Math.PI * 2);
+    ctx.fillStyle = "rgba(255,190,225,.35)"; ctx.fill();
+  }
+  const ease = t => 1 - Math.pow(1 - t, 3);
+  particles.forEach((p, i) => {
+    const t = Math.max(0, Math.min(1, (elapsed - p.delay) / 1900));
+    const e = ease(t);
+    const x = p.sx + (p.tx - p.sx) * e + Math.sin(now * .0014 + i) * (1 - e) * 20 + p.drift * Math.sin(e * Math.PI);
+    const y = p.sy + (p.ty - p.sy) * e;
+    const alpha = Math.min(1, t * 2.5) * (0.78 + Math.sin(now * .002 + p.twinkle) * .12);
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.font = `${p.size}px Georgia, serif`;
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.shadowColor = `hsla(${p.hue},100%,75%,.9)`;
+    ctx.shadowBlur = t >= 1 ? 9 : 5;
+    ctx.fillStyle = `hsl(${p.hue}, 95%, ${t >= 1 ? 88 : 82}%)`;
+    ctx.fillText(p.phrase, x, y);
+    ctx.restore();
+  });
+  // Gentle center glow once the flower has formed.
+  const flowerDone = elapsed > 7200;
+  if (flowerDone) {
+    const pulse = 12 + Math.sin(now * .002) * 4;
+    const g = ctx.createRadialGradient(W/2,H*.51,1,W/2,H*.51,pulse*2.8);
+    g.addColorStop(0,"rgba(255,220,240,.25)");
+    g.addColorStop(1,"rgba(255,100,180,0)");
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(W/2,H*.51,pulse*2.8,0,Math.PI*2); ctx.fill();
+  }
+  raf = requestAnimationFrame(draw);
+}
+function replay() { cancelAnimationFrame(raf); build(); raf = requestAnimationFrame(draw); }
+document.getElementById("replay").addEventListener("click", replay);
+window.addEventListener("resize", resize);
+resize(); raf = requestAnimationFrame(draw);
+</script>
+</body>
+</html>
